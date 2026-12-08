@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f2e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>shixianba 動態歌詞</title>
+<style>
+:root{
+  --bg:#f7f2e8; --card:#fffdf8; --card2:#efe8da; --line:#e4dccd;
+  --text:#1f1f1f; --sub:#6e675c; --accent:#f8c3d1; --accent2:#bcdcf5;
+  --pinkText:#c2456b; --blueText:#2f6fa8;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:15px}
+button,input,textarea{font:inherit;color:inherit}
+a{color:var(--blueText);text-decoration:none}
+header{position:sticky;top:0;z-index:20;background:rgba(247,242,232,.96);backdrop-filter:blur(10px);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+header h1{font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+header h1 span{color:var(--pinkText)}
+.btn{background:var(--accent2);border:1px solid var(--accent2);color:var(--text);border-radius:20px;padding:6px 12px;font-size:13px;display:inline-block;white-space:nowrap;cursor:pointer}
+.btn.p{background:var(--accent);border-color:var(--accent)}
+.btn.w{background:var(--card);border-color:var(--line)}
+.btn.d{background:var(--card);border-color:#e9a9b9;color:var(--pinkText)}
+.btn:active{opacity:.6}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+main{padding:12px 14px calc(110px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card h3{font-size:14px;color:var(--sub);margin-bottom:8px;font-weight:600}
+input.t,textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px;outline:none}
+input.t:focus,textarea:focus{border-color:var(--pinkText)}
+textarea{min-height:46vh;line-height:1.6;font-size:15px;resize:vertical}
+label.l{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+.hint{font-size:12.5px;color:var(--sub);line-height:1.6;margin-top:6px}
+.msg{color:var(--sub);text-align:center;padding:30px 0;font-size:14px;line-height:1.8}
+/* 歌單 */
+.song{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--card);margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.05);cursor:pointer}
+.song .i{flex:1;min-width:0}
+.song .n{font-size:15.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song .m{font-size:12px;color:var(--sub);margin-top:4px;display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:11px;padding:1px 7px;border-radius:10px;background:var(--card2);color:var(--sub)}
+.tag.ok{background:var(--accent2);color:var(--text)}
+.tag.yt{background:var(--accent);color:var(--text)}
+.edit{background:none;border:none;font-size:18px;padding:4px 6px;color:var(--sub);cursor:pointer}
+/* 播放器 */
+.media{position:sticky;top:var(--hh,52px);z-index:15;background:var(--bg)}
+.yt{position:relative;width:100%;aspect-ratio:16/9;background:#000;display:none}
+.yt.on{display:block}
+.yt>div,.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+audio{width:100%;display:none;margin:6px 0}
+audio.on{display:block}
+.src{display:flex;gap:6px;padding:8px 14px;background:var(--bg);border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.src .now{font-size:12px;color:var(--sub);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.err{background:#fde7ec;color:var(--pinkText);font-size:13px;padding:8px 14px;line-height:1.5;display:none}
+.err.on{display:block}
+.lyrics{padding:16px 14px 50vh}
+.ln{padding:10px 12px;border-radius:12px;margin-bottom:6px;transition:background .25s,opacity .25s,transform .25s;opacity:.5;cursor:pointer}
+.ln.past{opacity:.38}
+.ln.cur{opacity:1;background:var(--accent);transform:scale(1.02)}
+.ln.tgt{opacity:1;outline:2px dashed var(--pinkText)}
+.ln .o{font-size:17px;font-weight:600;line-height:1.45}
+.ln .k{font-size:15px;color:var(--blueText);line-height:1.45;margin-top:2px}
+.ln .z{font-size:14.5px;color:var(--sub);line-height:1.45;margin-top:2px}
+.ln.cur .z{color:var(--text)}
+.ln .tm{font-size:11px;color:var(--sub);float:right;margin-left:6px;font-variant-numeric:tabular-nums}
+.hideO .ln .o,.hideK .ln .k,.hideZ .ln .z{display:none}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:rgba(255,253,248,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+.bar .r{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.bar .r+.r{margin-top:7px}
+.tg{background:var(--card2);border:none;border-radius:16px;padding:6px 11px;font-size:13px;cursor:pointer}
+.tg.on{background:var(--accent2)}
+.off{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums;min-width:60px;text-align:center}
+.big{flex:1;background:var(--accent);border:none;border-radius:14px;padding:14px 10px;font-size:17px;font-weight:700;cursor:pointer}
+.big:active{opacity:.6}
+.play{width:46px;height:46px;border-radius:50%;border:none;background:var(--accent);font-size:19px;cursor:pointer;flex:0 0 auto}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header id="hd">
+  <h1 id="title">🎵 shixian<span>ba</span> 歌詞</h1>
+  <div class="row" id="hbtn"></div>
+</header>
+<div id="app"></div>
+<input type="file" id="fAudio" accept="audio/*,.flac" class="hidden">
+<input type="file" id="fImport" accept=".json,application/json" class="hidden">
+
+<script>
+/* ========== 資料 ========== */
+const KEY = 'sb:lyrics:v1', PREF = 'sb:lyrics:pref';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let songs = load(KEY, []);
+let pref = Object.assign({ o: true, k: true, z: true }, load(PREF, {}));
+function load(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }
+function saveAll(){
+  try { localStorage.setItem(KEY, JSON.stringify(songs)); }
+  catch(e){ alert('儲存失敗：瀏覽器空間不足，請先匯出備份'); }
+}
+function savePref(){ try { localStorage.setItem(PREF, JSON.stringify(pref)); } catch(e){} }
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const getSong = id => songs.find(s => s.id === id);
+
+/* 時間格式 */
+function fmt(t){
+  if (t == null || isNaN(t)) return '';
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return String(m).padStart(2, '0') + ':' + s.toFixed(2).padStart(5, '0');
+}
+const TS = /^\s*\[(\d{1,2}):(\d{1,2}(?:[.:]\d{1,3})?)\]\s*/;
+function parseTs(str){
+  const m = str.match(TS); if (!m) return null;
+  return { t: (+m[1]) * 60 + parseFloat(m[2].replace(':', '.')), rest: str.slice(m[0].length) };
+}
+/* 歌詞文字 → 資料：每段最多 3 行（原文 / 中文 / 空耳），段落用空行分隔 */
+function parseLyrics(text){
+  const blocks = text.replace(/\r\n?/g, '\n').split(/\n\s*\n/).map(b => b.split('\n').filter(l => l.trim() !== '')).filter(b => b.length);
+  return blocks.map(b => {
+    let t = null, first = b[0];
+    const p = parseTs(first);
+    if (p) { t = p.t; first = p.rest; }
+    const ls = [first, ...b.slice(1)];
+    return { t, o: (ls[0] || '').trim(), z: (ls[1] || '').trim(), k: ls.slice(2).join(' ').trim() };
+  }).filter(l => l.o || l.k || l.z);
+}
+function toText(lines){
+  return lines.map(l => [(l.t != null ? '[' + fmt(l.t) + '] ' : '') + l.o, l.z, l.k].filter((x, i) => i === 0 || x).join('\n')).join('\n\n');
+}
+function ytId(url){
+  url = String(url || '').trim(); if (!url) return '';
+  if (/^[\w-]{11}$/.test(url)) return url;
+  const m = url.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);
+  return m ? m[1] : '';
+}
+
+/* ========== 畫面切換 ========== */
+let view = 'list', cur = null;
+function go(v, id){
+  stopPlayer();
+  view = v; cur = id ? getSong(id) : null;
+  if (v === 'list') renderList();
+  else if (v === 'edit') renderEdit();
+  else if (v === 'play') renderPlay();
+  window.scrollTo(0, 0);
+  setHH();
+}
+function setHead(title, btns){
+  $('#title').innerHTML = title;
+  $('#hbtn').innerHTML = btns;
+}
+function setHH(){ document.documentElement.style.setProperty('--hh', $('#hd').offsetHeight + 'px'); }
+
+/* ========== 歌單 ========== */
+let q = '';
+function renderList(){
+  setHead('🎵 shixian<span>ba</span> 歌詞', '<a class="btn w" href="./">← 看板</a>');
+  const list = songs.filter(s => !q || (s.title + ' ' + s.artist).toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  $('#app').innerHTML = `<main>
+    <div class="row" style="margin-bottom:10px">
+      <button class="btn p" id="add">＋ 新增歌曲</button>
+      <button class="btn" id="pick">🎧 選音樂檔播放</button>
+    </div>
+    <input class="t" id="q" placeholder="搜尋歌名、歌手" value="${esc(q)}" style="margin-bottom:10px">
+    ${list.length ? list.map(s => {
+      const n = s.lines.length, tn = s.lines.filter(l => l.t != null).length;
+      return `<div class="song" data-id="${s.id}">
+        <div class="i"><div class="n">${esc(s.title)}</div>
+          <div class="m">${s.artist ? `<span>${esc(s.artist)}</span>` : ''}
+            <span class="tag ${tn === n && n ? 'ok' : ''}">${tn === n && n ? '已對時' : `對時 ${tn}/${n}`}</span>
+            ${s.yt ? '<span class="tag yt">YouTube</span>' : ''}
+            ${s.file ? `<span class="tag">🎧 ${esc(s.file)}</span>` : ''}</div></div>
+        <button class="edit" data-edit="${s.id}" aria-label="編輯">✎</button>
+      </div>`; }).join('')
+      : `<div class="msg">${songs.length ? '找不到符合的歌' : '還沒有歌曲<br>按「＋ 新增歌曲」開始'}</div>`}
+    <div class="card" style="margin-top:16px"><h3>備份</h3>
+      <div class="row"><button class="btn w" id="exp">⬇ 匯出備份</button><button class="btn w" id="imp">⬆ 匯入備份</button></div>
+      <div class="hint">歌詞只存在這台裝置的瀏覽器。換手機或清除瀏覽器資料前，請先匯出備份檔。共 ${songs.length} 首。</div>
+    </div></main>`;
+  $('#q').oninput = e => { q = e.target.value; const pos = e.target.selectionStart; renderList(); const i = $('#q'); i.focus(); i.setSelectionRange(pos, pos); };
+  $('#add').onclick = () => go('edit');
+  $('#pick').onclick = () => { pickMode = 'list'; $('#fAudio').click(); };
+  $('#exp').onclick = exportAll;
+  $('#imp').onclick = () => $('#fImport').click();
+  $('#app').querySelectorAll('.song').forEach(el => el.onclick = e => {
+    if (e.target.dataset.edit) go('edit', e.target.dataset.edit); else go('play', el.dataset.id);
+  });
+}
+
+/* ========== 新增 / 編輯 ========== */
+function renderEdit(){
+  const s = cur;
+  setHead(s ? '✎ 編輯歌曲' : '＋ 新增歌曲', '<button class="btn w" id="cancel">取消</button>');
+  $('#app').innerHTML = `<main>
+    <div class="card">
+      <label class="l">歌名 *</label><input class="t" id="eTitle" value="${esc(s?.title)}">
+      <label class="l">歌手</label><input class="t" id="eArtist" value="${esc(s?.artist)}">
+      <label class="l">YouTube 連結（可不填）</label><input class="t" id="eYt" inputmode="url" placeholder="https://youtu.be/..." value="${esc(s?.yt ? 'https://youtu.be/' + s.yt : '')}">
+    </div>
+    <div class="card"><h3>歌詞</h3>
+      <textarea id="eLyr" placeholder="[00:12.30] 原文歌詞&#10;中文翻譯&#10;空耳&#10;&#10;[00:16.80] 下一句原文&#10;中文翻譯&#10;空耳">${esc(s ? toText(s.lines) : '')}</textarea>
+      <div class="hint">每段 3 行：原文、中文、空耳，段落之間空一行。<br>時間 [分:秒] 可以不寫，之後在播放頁用「對時」補上。</div>
+      <div class="hint" id="eInfo"></div>
+    </div>
+    <div class="row">
+      <button class="btn p" id="eSave" style="padding:10px 22px;font-size:15px">儲存</button>
+      ${s ? '<button class="btn d" id="eDel">刪除這首</button>' : ''}
+    </div></main>`;
+  const info = () => { const ls = parseLyrics($('#eLyr').value); $('#eInfo').textContent = `目前 ${ls.length} 段，已有時間 ${ls.filter(l => l.t != null).length} 段`; };
+  $('#eLyr').oninput = info; info();
+  $('#cancel').onclick = () => go(s ? 'play' : 'list', s?.id);
+  $('#eSave').onclick = () => {
+    const title = $('#eTitle').value.trim();
+    if (!title) { alert('請輸入歌名'); return; }
+    const ytRaw = $('#eYt').value.trim(), yt = ytId(ytRaw);
+    if (ytRaw && !yt) { alert('YouTube 連結格式看不懂，請確認'); return; }
+    const lines = parseLyrics($('#eLyr').value);
+    if (!lines.length) { alert('請貼上歌詞'); return; }
+    const now = Date.now();
+    if (s) {
+      if (yt !== s.yt) s.offYt = 0;
+      Object.assign(s, { title, artist: $('#eArtist').value.trim(), yt, lines, updated: now });
+    } else {
+      songs.push({ id: uid(), title, artist: $('#eArtist').value.trim(), yt, file: '', offYt: 0, offFile: 0, lines, created: now, updated: now });
+    }
+    saveAll();
+    go('play', s ? s.id : songs[songs.length - 1].id);
+  };
+  if (s) $('#eDel').onclick = () => {
+    if (!confirm(`確定刪除「${s.title}」？`)) return;
+    songs = songs.filter(x => x.id !== s.id); saveAll(); go('list');
+  };
+}
+
+/* ========== 播放 ========== */
+let src = 'yt';            // 'yt' | 'file'
+let yt = null, ytReady = null, timer = null, audioUrl = '', fileName = '';
+let curIdx = -1, sync = false, syncIdx = 0, lastUserScroll = 0, pickMode = 'play';
+const audio = document.createElement('audio');
+audio.controls = true; audio.preload = 'metadata';
+
+function off(){ return src === 'yt' ? (cur.offYt || 0) : (cur.offFile || 0); }
+function nowTime(){
+  if (src === 'yt') return yt && yt.getCurrentTime ? yt.getCurrentTime() || 0 : 0;
+  return audio.currentTime || 0;
+}
+function isPlaying(){
+  if (src === 'yt') return !!(yt && yt.getPlayerState && yt.getPlayerState() === 1);
+  return !audio.paused;
+}
+function seek(t){
+  t = Math.max(0, t);
+  if (src === 'yt') { if (yt && yt.seekTo) { yt.seekTo(t, true); if (!isPlaying()) yt.playVideo(); } }
+  else if (audio.src) { audio.currentTime = t; audio.play(); }
+}
+function toggle(){
+  if (src === 'yt') { if (!yt || !yt.getPlayerState) return; isPlaying() ? yt.pauseVideo() : yt.playVideo(); }
+  else if (audio.src) { audio.paused ? audio.play() : audio.pause(); }
+  else { pickMode = 'play'; $('#fAudio').click(); }
+}
+
+function renderPlay(){
+  const s = cur; if (!s) return go('list');
+  src = s.yt ? 'yt' : 'file';
+  if (fileName && s.file === fileName && audioUrl) src = 'file';
+  curIdx = -1; sync = false;
+  setHead(esc(s.title), '<button class="btn w" id="back">← 歌單</button><button class="btn w" id="ed">✎</button>');
+  $('#app').innerHTML = `
+    <div class="media" id="media">
+      <div class="yt" id="ytBox"><div id="ytp"></div></div>
+      <div id="audBox" style="padding:0 14px"></div>
+      <div class="err" id="err"></div>
+      <div class="src">
+        ${s.yt ? '<button class="tg" id="sYt">▶ YouTube</button>' : ''}
+        <button class="tg" id="sFile">🎧 音樂檔</button>
+        <span class="now" id="srcNow"></span>
+      </div>
+    </div>
+    <div class="lyrics" id="lyr"></div>
+    <div class="bar" id="bar"></div>`;
+  $('#audBox').appendChild(audio);
+  $('#back').onclick = () => go('list');
+  $('#ed').onclick = () => go('edit', s.id);
+  if ($('#sYt')) $('#sYt').onclick = () => { if (src !== 'yt') { pauseAll(); src = 'yt'; setupSource(); } };
+  $('#sFile').onclick = () => {
+    if (src === 'file' && audioUrl && fileName === s.file) return;
+    if (audioUrl && fileName && (fileName === s.file || !s.file)) { pauseAll(); src = 'file'; setupSource(); return; }
+    pickMode = 'play'; $('#fAudio').click();
+  };
+  renderLyrics(); renderBar(); setupSource(); setHH();
+  clearInterval(timer); timer = setInterval(tick, 100);
+}
+
+function renderLyrics(){
+  const s = cur;
+  const box = $('#lyr');
+  box.className = 'lyrics' + (pref.o ? '' : ' hideO') + (pref.k ? '' : ' hideK') + (pref.z ? '' : ' hideZ');
+  box.innerHTML = s.lines.map((l, i) => `<div class="ln" data-i="${i}">
+      <span class="tm">${l.t != null ? fmt(l.t) : '--:--'}</span>
+      <div class="o">${esc(l.o)}</div>${l.z ? `<div class="z">${esc(l.z)}</div>` : ''}${l.k ? `<div class="k">${esc(l.k)}</div>` : ''}
+    </div>`).join('');
+  box.onclick = e => {
+    const el = e.target.closest('.ln'); if (!el) return;
+    const i = +el.dataset.i;
+    if (sync) { syncIdx = i; markSync(); return; }
+    const t = s.lines[i].t; if (t != null) seek(t + off() - 0.05);
+  };
+  curIdx = -1;
+}
+
+function renderBar(){
+  const b = $('#bar');
+  if (sync) {
+    const total = cur.lines.length;
+    b.innerHTML = `<div class="r">
+        <button class="tg" id="sUndo">↶ 上一句</button>
+        <span class="off" id="sPos">${Math.min(syncIdx + 1, total)} / ${total}</span>
+        <button class="tg on" id="sDone">完成對時</button></div>
+      <div class="r"><button class="play" id="pp">⏯</button><button class="big" id="sTap">👆 這句開始</button></div>`;
+    $('#sTap').onclick = tapSync;
+    $('#sUndo').onclick = () => { syncIdx = Math.max(0, syncIdx - 1); const t = cur.lines[syncIdx].t; if (t != null) seek(t + off() - 2); markSync(); };
+    $('#sDone').onclick = () => { sync = false; renderBar(); markSync(); };
+  } else {
+    b.innerHTML = `<div class="r">
+        <button class="tg ${pref.o ? 'on' : ''}" data-p="o">原文</button>
+        <button class="tg ${pref.z ? 'on' : ''}" data-p="z">中文</button>
+        <button class="tg ${pref.k ? 'on' : ''}" data-p="k">空耳</button>
+        <button class="tg" id="syncBtn">⏱ 對時</button></div>
+      <div class="r">
+        <button class="play" id="pp">⏯</button>
+        <button class="tg" id="offM">◀ 提早 0.5s</button>
+        <span class="off" id="offV"></span>
+        <button class="tg" id="offP">延後 0.5s ▶</button></div>`;
+    b.querySelectorAll('[data-p]').forEach(el => el.onclick = () => {
+      const k = el.dataset.p; pref[k] = !pref[k];
+      if (!pref.o && !pref.k && !pref.z) pref[k] = true;
+      savePref(); renderBar(); renderLyrics();
+    });
+    $('#syncBtn').onclick = () => {
+      sync = true;
+      const first = cur.lines.findIndex(l => l.t == null);
+      syncIdx = first >= 0 ? first : 0;
+      renderBar(); markSync();
+    };
+    $('#offM').onclick = () => setOff(-0.5);
+    $('#offP').onclick = () => setOff(0.5);
+    showOff();
+  }
+  $('#pp').onclick = toggle;
+  setTimeout(setHH, 0);
+}
+function setOff(d){
+  const k = src === 'yt' ? 'offYt' : 'offFile';
+  cur[k] = Math.round(((cur[k] || 0) + d) * 10) / 10;  // 負數 = 歌詞提早出現
+  cur.updated = Date.now(); saveAll(); showOff(); curIdx = -1;
+}
+function showOff(){
+  const v = off(), el = $('#offV'); if (!el) return;
+  el.textContent = v === 0 ? '時間 ±0' : (v < 0 ? `提早 ${(-v).toFixed(1)}s` : `延後 ${v.toFixed(1)}s`);
+}
+function tapSync(){
+  const s = cur; if (syncIdx >= s.lines.length) return;
+  if (!isPlaying()) { toggle(); return; }
+  s.lines[syncIdx].t = Math.max(0, Math.round((nowTime() - off()) * 100) / 100);
+  s.updated = Date.now(); saveAll();
+  const el = $(`.ln[data-i="${syncIdx}"] .tm`); if (el) el.textContent = fmt(s.lines[syncIdx].t);
+  syncIdx++;
+  if (syncIdx >= s.lines.length) { sync = false; renderBar(); alert('對時完成，已儲存！'); }
+  markSync();
+}
+function markSync(){
+  document.querySelectorAll('.ln.tgt').forEach(e => e.classList.remove('tgt'));
+  const p = $('#sPos'); if (p) p.textContent = `${Math.min(syncIdx + 1, cur.lines.length)} / ${cur.lines.length}`;
+  if (!sync) return;
+  const el = $(`.ln[data-i="${syncIdx}"]`);
+  if (el) { el.classList.add('tgt'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}
+
+function tick(){
+  if (view !== 'play' || !cur) return;
+  const t = nowTime() - off();
+  let idx = -1;
+  cur.lines.forEach((l, i) => { if (l.t != null && l.t <= t + 0.05 && (idx < 0 || l.t >= cur.lines[idx].t)) idx = i; });
+  if (idx === curIdx) return;
+  curIdx = idx;
+  document.querySelectorAll('.ln').forEach((el, i) => {
+    el.classList.toggle('cur', i === idx);
+    const lt = cur.lines[i].t;
+    el.classList.toggle('past', idx >= 0 && i !== idx && lt != null && lt < cur.lines[idx].t);
+  });
+  if (idx >= 0 && !sync && Date.now() - lastUserScroll > 3000) {
+    $(`.ln[data-i="${idx}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+['touchmove', 'wheel'].forEach(ev => window.addEventListener(ev, () => { lastUserScroll = Date.now(); }, { passive: true }));
+
+/* ---- 音源 ---- */
+function showErr(m){ const e = $('#err'); if (!e) return; e.innerHTML = m || ''; e.classList.toggle('on', !!m); }
+function pauseAll(){ try { yt && yt.pauseVideo && yt.pauseVideo(); } catch(e){} audio.pause(); }
+function setupSource(){
+  const s = cur; showErr('');
+  $('#sYt')?.classList.toggle('on', src === 'yt');
+  $('#sFile')?.classList.toggle('on', src === 'file');
+  $('#ytBox').classList.toggle('on', src === 'yt');
+  audio.classList.toggle('on', src === 'file');
+  if (src === 'yt') {
+    $('#srcNow').textContent = 'YouTube';
+    loadYt(s.yt);
+  } else {
+    if (audioUrl && fileName && (fileName === s.file)) {
+      if (audio.src !== audioUrl) audio.src = audioUrl;
+      $('#srcNow').textContent = '🎧 ' + fileName;
+    } else {
+      audio.removeAttribute('src');
+      $('#srcNow').textContent = s.file ? `請選擇「${s.file}」` : '請選擇音樂檔';
+    }
+  }
+  showOff(); curIdx = -1;
+  setTimeout(setHH, 0);
+}
+function loadYtApi(){
+  if (ytReady) return ytReady;
+  ytReady = new Promise(res => {
+    if (window.YT && YT.Player) return res(true);
+    window.onYouTubeIframeAPIReady = () => res(true);
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api';
+    sc.onerror = () => { ytReady = null; res(false); };
+    document.head.appendChild(sc);
+  });
+  return ytReady;
+}
+async function loadYt(id){
+  const ok = await loadYtApi();
+  if (view !== 'play' || src !== 'yt') return;
+  if (!ok) { showErr('YouTube 播放器載入失敗，請確認網路，或改用音樂檔'); return; }
+  if (yt) { try { yt.cueVideoById(id); return; } catch(e){ try { yt.destroy(); } catch(_){} yt = null; } }
+  if (!$('#ytp')) { $('#ytBox').innerHTML = '<div id="ytp"></div>'; }
+  yt = new YT.Player('ytp', {
+    videoId: id,
+    playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+    events: {
+      onError: e => {
+        const m = { 2: '影片網址錯誤', 5: '播放器錯誤', 100: '影片不存在或已移除', 101: '這支影片禁止在其他網站播放', 150: '這支影片禁止在其他網站播放' }[e.data] || '播放錯誤（' + e.data + '）';
+        showErr(`⚠ ${m}。請到「✎ 編輯」換一個版本（官方音檔、歌詞影片），或改用 🎧 音樂檔。`);
+      },
+    },
+  });
+}
+function stopPlayer(){
+  clearInterval(timer);
+  try { yt && yt.destroy && yt.destroy(); } catch(e){}
+  yt = null; audio.pause();
+}
+
+/* ---- 選音樂檔 ---- */
+$('#fAudio').onchange = e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = URL.createObjectURL(f); fileName = f.name;
+  if (pickMode === 'list' || view !== 'play') {
+    const s = songs.find(x => x.file === f.name);
+    if (s) { go('play', s.id); return; }
+    alert(`找不到對應「${f.name}」的歌詞。\n請先打開那首歌，再按「🎧 音樂檔」選這個檔案，之後就會自動對應。`);
+    return;
+  }
+  const s = cur;
+  if (s.file && s.file !== f.name && !confirm(`這首歌原本對應「${s.file}」，要改成「${f.name}」嗎？`)) return;
+  if (s.file !== f.name) { s.file = f.name; s.offFile = 0; s.updated = Date.now(); saveAll(); }
+  pauseAll(); src = 'file'; setupSource(); audio.play().catch(() => {});
+};
+
+/* ---- 匯出 / 匯入 ---- */
+function exportAll(){
+  const d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  const blob = new Blob([JSON.stringify({ app: 'shixianba-lyrics', v: 1, songs }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `歌詞備份-${stamp}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('#fImport').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    const list = Array.isArray(j) ? j : j.songs;
+    if (!Array.isArray(list)) throw new Error('格式不對');
+    let add = 0, upd = 0;
+    list.forEach(s => {
+      if (!s || !s.id || !s.title || !Array.isArray(s.lines)) return;
+      const old = getSong(s.id);
+      if (!old) { songs.push(s); add++; }
+      else if ((s.updated || 0) > (old.updated || 0)) { Object.assign(old, s); upd++; }
+    });
+    saveAll(); renderList();
+    alert(`匯入完成：新增 ${add} 首，更新 ${upd} 首`);
+  } catch(err){ alert('匯入失敗：' + err.message); }
+};
+
+window.addEventListener('resize', setHH);
+go('list');
+</script>
+</body>
+</html>
