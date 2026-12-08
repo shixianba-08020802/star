@@ -374,7 +374,12 @@ function renderBar(){
         <button class="tg" id="sReset">🔄 重來</button>
         <button class="tg on" id="sDone">完成</button></div>
       <div class="r"><button class="play" id="pp">⏯</button>
-        <button class="big" id="sTap"><div style="font-size:12px;font-weight:400;color:var(--sub)" id="sHint1"></div><div id="sHint2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div></button></div>`;
+        <button class="big" id="sTap" style="padding:10px"><div style="font-size:12px;font-weight:400;color:var(--sub)" id="sHint1"></div><div id="sHint2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div></button></div>
+      <div class="r"><button class="tg" id="lnM">◀ 提早 0.5s</button>
+        <span class="off" id="lnV" style="min-width:120px"></span>
+        <button class="tg" id="lnP">延後 0.5s ▶</button></div>`;
+    $('#lnM').onclick = () => nudgeLine(-0.5);
+    $('#lnP').onclick = () => nudgeLine(0.5);
     $('#sTap').onclick = tapSync;
     $('#sRate').onclick = () => { rate = rate === 1 ? 0.75 : rate === 0.75 ? 0.5 : 1; setRate(rate); renderBar(); markSync(); };
     $('#sReset').onclick = () => {
@@ -431,6 +436,22 @@ function seekRaw(t){
   if (src === 'yt') { try { yt && yt.seekTo && yt.seekTo(t, true); } catch(e){} }
   else if (audio.src) audio.currentTime = t;
 }
+/* 對時中微調「上一句」（剛按的那句）的時間 */
+function nudgeLine(d){
+  const i = syncIdx - 1, L = cur.lines[i];
+  if (!L || L.t == null) return;
+  L.t = Math.max(0, Math.round((L.t + d) * 100) / 100);
+  cur.updated = Date.now(); saveAll();
+  const el = $(`.ln[data-i="${i}"] .tm`); if (el) el.textContent = fmt(L.t);
+  showLn();
+}
+function showLn(){
+  const el = $('#lnV'); if (!el) return;
+  const L = cur.lines[syncIdx - 1];
+  el.textContent = L && L.t != null ? `上一句 ${fmt(L.t)}` : '上一句 --:--';
+  $('#lnM').disabled = $('#lnP').disabled = !(L && L.t != null);
+  $('#lnM').style.opacity = $('#lnP').style.opacity = (L && L.t != null) ? 1 : .4;
+}
 function endSync(){ sync = false; if (rate !== 1) { rate = 1; setRate(1); } renderBar(); renderLyrics(); }
 function tapSync(){
   const s = cur; if (syncIdx >= s.lines.length) return;
@@ -455,6 +476,7 @@ function markSync(){
   }
   const el = $(`.ln[data-i="${syncIdx}"]`);
   if (syncIdx > 0) $(`.ln[data-i="${syncIdx - 1}"]`)?.classList.add('prev');
+  showLn();
   if (el) { el.classList.add('tgt'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 }
 
