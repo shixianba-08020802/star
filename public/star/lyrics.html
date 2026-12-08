@@ -85,6 +85,9 @@ audio.on{display:block}
 .big:active{opacity:.6}
 .play{width:46px;height:46px;border-radius:50%;border:none;background:var(--accent);font-size:19px;cursor:pointer;flex:0 0 auto}
 .hidden{display:none!important}
+.seek{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.seek span{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;min-width:38px;text-align:center}
+.seek input{flex:1;accent-color:var(--pinkText);height:28px}
 </style>
 </head>
 <body>
@@ -367,7 +370,7 @@ function renderBar(){
   const b = $('#bar');
   if (sync) {
     const total = cur.lines.length;
-    b.innerHTML = `<div class="r">
+    b.innerHTML = `<div class="seek"><span id="tNow">0:00</span><input type="range" id="tBar" min="0" max="100" step="0.1" value="0"><span id="tDur">0:00</span></div><div class="r">
         <button class="tg" id="sUndo">↶ 上一句</button>
         <button class="tg ${rate < 1 ? 'on' : ''}" id="sRate">🐢 ${rate}x</button>
         <span class="off" id="sPos">${Math.min(syncIdx + 1, total)} / ${total}</span>
@@ -390,7 +393,7 @@ function renderBar(){
     $('#sUndo').onclick = () => { syncIdx = Math.max(0, syncIdx - 1); const t = cur.lines[syncIdx].t; if (t != null) seek(t + off() - 2); markSync(); };
     $('#sDone').onclick = endSync;
   } else {
-    b.innerHTML = `<div class="r">
+    b.innerHTML = `<div class="seek"><span id="tNow">0:00</span><input type="range" id="tBar" min="0" max="100" step="0.1" value="0"><span id="tDur">0:00</span></div><div class="r">
         <button class="tg ${pref.o ? 'on' : ''}" data-p="o">原文</button>
         <button class="tg ${pref.z ? 'on' : ''}" data-p="z">中文</button>
         <button class="tg ${pref.k ? 'on' : ''}" data-p="k">空耳</button>
@@ -416,6 +419,11 @@ function renderBar(){
     showOff();
   }
   $('#pp').onclick = toggle;
+  const tb = $('#tBar');
+  tb.oninput = () => { dragging = true; $('#tNow').textContent = mmss(+tb.value); };
+  tb.onchange = () => { seekRaw(+tb.value); dragging = false; curIdx = -1; };
+  tb.addEventListener('pointerup', () => { setTimeout(() => dragging = false, 300); });
+  updSeek();
   setTimeout(setHH, 0);
 }
 function setOff(d){
@@ -427,7 +435,20 @@ function showOff(){
   const v = off(), el = $('#offV'); if (!el) return;
   el.textContent = v === 0 ? '時間 ±0' : (v < 0 ? `提早 ${(-v).toFixed(1)}s` : `延後 ${v.toFixed(1)}s`);
 }
-let rate = 1;
+let rate = 1, dragging = false;
+const mmss = t => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+function duration(){
+  if (src === 'yt') { try { return yt && yt.getDuration ? yt.getDuration() || 0 : 0; } catch(e){ return 0; } }
+  return isFinite(audio.duration) ? audio.duration : 0;
+}
+function updSeek(){
+  const tb = $('#tBar'); if (!tb || dragging) return;
+  const d = duration(), t = nowTime();
+  if (d && +tb.max !== d) tb.max = d;
+  tb.value = t;
+  $('#tNow').textContent = mmss(t);
+  $('#tDur').textContent = d ? mmss(d) : '0:00';
+}
 function setRate(r){
   try { if (src === 'yt' && yt && yt.setPlaybackRate) yt.setPlaybackRate(r); } catch(e){}
   audio.playbackRate = r;
@@ -482,6 +503,7 @@ function markSync(){
 
 function tick(){
   if (view !== 'play' || !cur) return;
+  updSeek();
   const t = nowTime() - off();
   let idx = -1;
   cur.lines.forEach((l, i) => { if (l.t != null && l.t <= t + 0.05 && (idx < 0 || l.t >= cur.lines[idx].t)) idx = i; });
