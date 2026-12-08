@@ -50,6 +50,8 @@ label.l{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
 header,#app{max-width:760px;margin-left:auto;margin-right:auto}
 .media{background:var(--bg)}
 .yt.on{display:block}
+/* 縮小影片：浮在右下角（YouTube 規定播放器至少 200×200） */
+.yt.mini{position:fixed;right:10px;bottom:calc(var(--bh,150px) + 10px);width:200px;height:200px;aspect-ratio:auto;z-index:30;border-radius:12px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.25);margin:0}
 .yt>div,.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 audio{width:100%;display:none;margin:6px 0}
 audio.on{display:block}
@@ -105,7 +107,7 @@ const KEY = 'sb:lyrics:v1', PREF = 'sb:lyrics:pref';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let songs = load(KEY, []);
-let pref = Object.assign({ o: true, k: true, z: true }, load(PREF, {}));
+let pref = Object.assign({ o: true, k: true, z: true, mini: false }, load(PREF, {}));
 function load(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e){ return d; } }
 function saveAll(){
   try { localStorage.setItem(KEY, JSON.stringify(songs)); }
@@ -175,7 +177,16 @@ function setHead(title, btns){
   $('#title').innerHTML = title;
   $('#hbtn').innerHTML = btns;
 }
-function setHH(){ document.documentElement.style.setProperty('--hh', $('#hd').offsetHeight + 'px'); }
+function setHH(){
+  document.documentElement.style.setProperty('--hh', $('#hd').offsetHeight + 'px');
+  const b = $('#bar'); if (b) document.documentElement.style.setProperty('--bh', b.offsetHeight + 'px');
+}
+function applyMini(){
+  const box = $('#ytBox'), btn = $('#mini'); if (!box) return;
+  box.classList.toggle('mini', !!pref.mini && src === 'yt');
+  if (btn) { btn.textContent = pref.mini ? '🔼 放大影片' : '🔽 縮小影片'; btn.classList.toggle('hidden', src !== 'yt'); }
+  setTimeout(setHH, 0);
+}
 
 /* ========== 歌單 ========== */
 let q = '';
@@ -327,6 +338,7 @@ function renderPlay(){
       <div class="src">
         ${s.yt ? '<button class="tg" id="sYt">▶ YouTube</button>' : ''}
         <button class="tg" id="sFile">🎧 音樂檔</button>
+        ${s.yt ? '<button class="tg" id="mini"></button>' : ''}
         <span class="now" id="srcNow"></span>
       </div>
     </div>
@@ -334,6 +346,7 @@ function renderPlay(){
     <div class="bar" id="bar"></div>`;
   $('#audBox').appendChild(audio);
   $('#back').onclick = () => go('list');
+  if ($('#mini')) $('#mini').onclick = () => { pref.mini = !pref.mini; savePref(); applyMini(); };
   $('#ed').onclick = () => go('edit', s.id);
   if ($('#sYt')) $('#sYt').onclick = () => { if (src !== 'yt') { pauseAll(); src = 'yt'; setupSource(); } };
   $('#sFile').onclick = () => {
@@ -542,7 +555,7 @@ function setupSource(){
     }
   }
   showOff(); curIdx = -1;
-  setTimeout(setHH, 0);
+  applyMini();
 }
 function loadYtApi(){
   if (ytReady) return ytReady;
