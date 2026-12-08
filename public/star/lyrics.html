@@ -127,6 +127,19 @@ function parseLyrics(text){
     return { t, o: (ls[0] || '').trim(), z: (ls[1] || '').trim(), k: ls.slice(2).join(' ').trim() };
   }).filter(l => l.o || l.k || l.z);
 }
+/* LRC：只取有歌詞文字的時間（略過 [ar:] 等標籤與空白行），同一行多個時間會展開，依時間排序 */
+function parseLrcTimes(text){
+  const out = [];
+  text.replace(/\r\n?/g, '\n').split('\n').forEach(line => {
+    const ts = []; let rest = line, m;
+    while ((m = rest.match(/^\s*\[(\d{1,2}):(\d{1,2}(?:[.:]\d{1,3})?)\]/))) {
+      ts.push((+m[1]) * 60 + parseFloat(m[2].replace(':', '.'))); rest = rest.slice(m[0].length);
+    }
+    rest = rest.replace(/<\d{1,2}:\d{1,2}(?:[.:]\d{1,3})?>/g, '').trim();
+    if (ts.length && rest) ts.forEach(t => out.push(t));
+  });
+  return out.sort((a, b) => a - b);
+}
 function toText(lines){
   return lines.map(l => [(l.t != null ? '[' + fmt(l.t) + '] ' : '') + l.o, l.z, l.k].filter((x, i) => i === 0 || x).join('\n')).join('\n\n');
 }
@@ -206,12 +219,39 @@ function renderEdit(){
       <div class="hint">每段 3 行：原文、中文、空耳，段落之間空一行。<br>時間 [分:秒] 可以不寫，之後在播放頁用「對時」補上。</div>
       <div class="hint" id="eInfo"></div>
     </div>
+    <div class="card"><h3>📥 匯入 LRC 時間（可不用）</h3>
+      <div class="hint" style="margin:0 0 8px">只取 LRC 裡的時間，照順序套到上面的歌詞，歌詞內容不會被換掉。</div>
+      <textarea id="eLrc" style="min-height:120px;font-size:13px" placeholder="貼上 LRC 內容，或按下方按鈕選 .lrc 檔"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn w" id="eLrcFile">選 .lrc 檔</button>
+        <button class="btn" id="eLrcApply">套用時間</button>
+      </div>
+      <div class="hint" id="eLrcInfo"></div>
+      <input type="file" id="fLrc" accept=".lrc,.txt,text/plain" class="hidden">
+    </div>
     <div class="row">
       <button class="btn p" id="eSave" style="padding:10px 22px;font-size:15px">儲存</button>
       ${s ? '<button class="btn d" id="eDel">刪除這首</button>' : ''}
     </div></main>`;
   const info = () => { const ls = parseLyrics($('#eLyr').value); $('#eInfo').textContent = `目前 ${ls.length} 段，已有時間 ${ls.filter(l => l.t != null).length} 段`; };
   $('#eLyr').oninput = info; info();
+  $('#eLrcFile').onclick = () => $('#fLrc').click();
+  $('#fLrc').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) { $('#eLrc').value = await f.text(); lrcPreview(); } };
+  $('#eLrc').oninput = lrcPreview;
+  function lrcPreview(){
+    const n = parseLrcTimes($('#eLrc').value).length, m = parseLyrics($('#eLyr').value).length;
+    $('#eLrcInfo').innerHTML = !$('#eLrc').value.trim() ? '' :
+      `LRC 有 <b>${n}</b> 個時間，你的歌詞有 <b>${m}</b> 段。` + (n === m ? ' ✅ 數量相同' : ' ⚠ 數量不同，只會套用前 ' + Math.min(n, m) + ' 段，請檢查分段是否一致');
+  }
+  $('#eLrcApply').onclick = () => {
+    const times = parseLrcTimes($('#eLrc').value), lines = parseLyrics($('#eLyr').value);
+    if (!times.length) { alert('LRC 裡找不到時間'); return; }
+    if (!lines.length) { alert('請先貼上歌詞'); return; }
+    if (times.length !== lines.length && !confirm(`LRC 有 ${times.length} 個時間，歌詞有 ${lines.length} 段，數量不同。\n仍要照順序套用前 ${Math.min(times.length, lines.length)} 段嗎？`)) return;
+    lines.forEach((l, i) => { if (i < times.length) l.t = times[i]; });
+    $('#eLyr').value = toText(lines); info();
+    alert('已套用，確認沒問題後按「儲存」');
+  };
   $('#cancel').onclick = () => go(s ? 'play' : 'list', s?.id);
   $('#eSave').onclick = () => {
     const title = $('#eTitle').value.trim();
@@ -299,7 +339,11 @@ function renderLyrics(){
   const s = cur;
   const box = $('#lyr');
   box.className = 'lyrics' + (pref.o ? '' : ' hideO') + (pref.k ? '' : ' hideK') + (pref.z ? '' : ' hideZ');
-  box.innerHTML = s.lines.map((l, i) => `<div class="ln" data-i="${i}">
+  const timed = s.lines.filter(l => l.t != null).length;
+  const tip = timed === 0
+    ? `<div class="card" style="background:var(--accent2);margin-bottom:14px;font-size:14px;line-height:1.7">⏱ 這首歌還沒有時間軸，所以歌詞不會跟著跑。<br>按下方 <b>⏱ 對時</b>，播放後每句開始唱時按一下「👆 這句開始」，全部點完就會自動跟著跑。</div>`
+    : timed < s.lines.length ? `<div class="hint" style="margin-bottom:10px">還有 ${s.lines.length - timed} 句沒有時間，按 ⏱ 對時 可以接著補。</div>` : '';
+  box.innerHTML = tip + s.lines.map((l, i) => `<div class="ln" data-i="${i}">
       <span class="tm">${l.t != null ? fmt(l.t) : '--:--'}</span>
       <div class="o">${esc(l.o)}</div>${l.z ? `<div class="z">${esc(l.z)}</div>` : ''}${l.k ? `<div class="k">${esc(l.k)}</div>` : ''}
     </div>`).join('');
@@ -318,12 +362,21 @@ function renderBar(){
     const total = cur.lines.length;
     b.innerHTML = `<div class="r">
         <button class="tg" id="sUndo">↶ 上一句</button>
+        <button class="tg ${rate < 1 ? 'on' : ''}" id="sRate">🐢 ${rate}x</button>
         <span class="off" id="sPos">${Math.min(syncIdx + 1, total)} / ${total}</span>
-        <button class="tg on" id="sDone">完成對時</button></div>
-      <div class="r"><button class="play" id="pp">⏯</button><button class="big" id="sTap">👆 這句開始</button></div>`;
+        <button class="tg" id="sReset">🔄 重來</button>
+        <button class="tg on" id="sDone">完成</button></div>
+      <div class="r"><button class="play" id="pp">⏯</button>
+        <button class="big" id="sTap"><div style="font-size:12px;font-weight:400;color:var(--sub)" id="sHint1"></div><div id="sHint2" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div></button></div>`;
     $('#sTap').onclick = tapSync;
+    $('#sRate').onclick = () => { rate = rate === 1 ? 0.75 : rate === 0.75 ? 0.5 : 1; setRate(rate); renderBar(); markSync(); };
+    $('#sReset').onclick = () => {
+      if (!confirm('清除這首歌全部的時間，從第一句重新對時？')) return;
+      cur.lines.forEach(l => l.t = null); cur.updated = Date.now(); saveAll();
+      pauseAll(); seekRaw(0); syncIdx = 0; renderLyrics(); renderBar(); markSync();
+    };
     $('#sUndo').onclick = () => { syncIdx = Math.max(0, syncIdx - 1); const t = cur.lines[syncIdx].t; if (t != null) seek(t + off() - 2); markSync(); };
-    $('#sDone').onclick = () => { sync = false; renderBar(); markSync(); };
+    $('#sDone').onclick = endSync;
   } else {
     b.innerHTML = `<div class="r">
         <button class="tg ${pref.o ? 'on' : ''}" data-p="o">原文</button>
@@ -362,6 +415,16 @@ function showOff(){
   const v = off(), el = $('#offV'); if (!el) return;
   el.textContent = v === 0 ? '時間 ±0' : (v < 0 ? `提早 ${(-v).toFixed(1)}s` : `延後 ${v.toFixed(1)}s`);
 }
+let rate = 1;
+function setRate(r){
+  try { if (src === 'yt' && yt && yt.setPlaybackRate) yt.setPlaybackRate(r); } catch(e){}
+  audio.playbackRate = r;
+}
+function seekRaw(t){
+  if (src === 'yt') { try { yt && yt.seekTo && yt.seekTo(t, true); } catch(e){} }
+  else if (audio.src) audio.currentTime = t;
+}
+function endSync(){ sync = false; if (rate !== 1) { rate = 1; setRate(1); } renderBar(); renderLyrics(); }
 function tapSync(){
   const s = cur; if (syncIdx >= s.lines.length) return;
   if (!isPlaying()) { toggle(); return; }
@@ -369,13 +432,18 @@ function tapSync(){
   s.updated = Date.now(); saveAll();
   const el = $(`.ln[data-i="${syncIdx}"] .tm`); if (el) el.textContent = fmt(s.lines[syncIdx].t);
   syncIdx++;
-  if (syncIdx >= s.lines.length) { sync = false; renderBar(); alert('對時完成，已儲存！'); }
+  if (syncIdx >= s.lines.length) { endSync(); alert('對時完成，已儲存！'); return; }
   markSync();
 }
 function markSync(){
   document.querySelectorAll('.ln.tgt').forEach(e => e.classList.remove('tgt'));
   const p = $('#sPos'); if (p) p.textContent = `${Math.min(syncIdx + 1, cur.lines.length)} / ${cur.lines.length}`;
   if (!sync) return;
+  const L = cur.lines[syncIdx];
+  if ($('#sHint1')) {
+    $('#sHint1').textContent = L ? `第 ${syncIdx + 1} 句開始唱時按` : '已到最後';
+    $('#sHint2').textContent = L ? '👆 ' + (L.k || L.o) : '';
+  }
   const el = $(`.ln[data-i="${syncIdx}"]`);
   if (el) { el.classList.add('tgt'); el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 }
@@ -387,7 +455,7 @@ function tick(){
   cur.lines.forEach((l, i) => { if (l.t != null && l.t <= t + 0.05 && (idx < 0 || l.t >= cur.lines[idx].t)) idx = i; });
   if (idx === curIdx) return;
   curIdx = idx;
-  document.querySelectorAll('.ln').forEach((el, i) => {
+  document.querySelectorAll('.ln').forEach(el => { const i = +el.dataset.i;
     el.classList.toggle('cur', i === idx);
     const lt = cur.lines[i].t;
     el.classList.toggle('past', idx >= 0 && i !== idx && lt != null && lt < cur.lines[idx].t);
@@ -451,7 +519,7 @@ async function loadYt(id){
   });
 }
 function stopPlayer(){
-  clearInterval(timer);
+  clearInterval(timer); rate = 1; audio.playbackRate = 1;
   try { yt && yt.destroy && yt.destroy(); } catch(e){}
   yt = null; audio.pause();
 }
