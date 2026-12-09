@@ -230,7 +230,6 @@ function renderList(){
         <div class="i"><div class="n">${esc(s.title)}</div>
           <div class="m">${s.artist ? `<span>${esc(s.artist)}</span>` : ''}
             <span class="tag ${tn === n && n ? 'ok' : ''}">${tn === n && n ? '已對時' : `對時 ${tn}/${n}`}</span>
-            ${s.yt ? '<span class="tag yt">YouTube</span>' : ''}
             <span class="tag aud" data-aud="${s.id}">${s.file ? '🎧 ' + esc(s.file) : '尚無音樂'}</span></div></div>
         <button class="edit" data-edit="${s.id}" aria-label="編輯">✎</button>
       </div>`; }).join('')
@@ -263,7 +262,7 @@ function renderEdit(){
     <div class="card">
       <label class="l">歌名 *</label><input class="t" id="eTitle" value="${esc(s?.title)}">
       <label class="l">歌手</label><input class="t" id="eArtist" value="${esc(s?.artist)}">
-      <label class="l">YouTube 連結（選填，沒有 mp3 時備用）</label><input class="t" id="eYt" inputmode="url" placeholder="https://youtu.be/..." value="${esc(s?.yt ? 'https://youtu.be/' + s.yt : '')}">
+
     </div>
     <div class="card"><h3>歌詞</h3>
       <textarea id="eLyr" placeholder="[00:12.30] 原文歌詞&#10;中文翻譯&#10;空耳&#10;&#10;[00:16.80] 下一句原文&#10;中文翻譯&#10;空耳">${esc(s ? toText(s.lines) : '')}</textarea>
@@ -320,8 +319,7 @@ function renderEdit(){
   $('#eSave').onclick = () => {
     const title = $('#eTitle').value.trim();
     if (!title) { alert('請輸入歌名'); return; }
-    const ytRaw = $('#eYt').value.trim(), yt = ytId(ytRaw);
-    if (ytRaw && !yt) { alert('YouTube 連結格式看不懂，請確認'); return; }
+    const yt = '';  // 不使用 YouTube
     const lines = parseLyrics($('#eLyr').value);
     if (!lines.length) { alert('請貼上歌詞'); return; }
     const now = Date.now();
@@ -377,7 +375,7 @@ async function renderPlay(){
     if (s.file !== rec.name) { s.file = rec.name; saveAll(); }
   }
   // 有 mp3 就用 mp3，沒有才用 YouTube
-  src = (audioUrl && fileName && s.file === fileName) ? 'file' : (s.yt ? 'yt' : 'file');
+  src = 'file';  // 只用音樂檔
   curIdx = -1; sync = false;
   setHead(esc(s.title), '<button class="btn w" id="back">← 歌單</button><button class="btn w" id="ed">✎</button>');
   $('#app').innerHTML = `
@@ -386,9 +384,9 @@ async function renderPlay(){
       <div id="audBox" style="padding:0 14px"></div>
       <div class="err" id="err"></div>
       <div class="src">
-        ${s.yt ? '<button class="tg" id="sYt">▶ YouTube</button>' : ''}
-        <button class="tg" id="sFile">🎧 音樂檔</button>
-        ${s.yt ? '<button class="tg" id="mini"></button>' : ''}
+
+        <button class="tg" id="sFile">🎧 選音樂檔</button>
+
         <span class="now" id="srcNow"></span>
       </div>
     </div>
