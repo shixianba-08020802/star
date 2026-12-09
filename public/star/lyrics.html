@@ -369,6 +369,7 @@ async function renderPlay(){
   const s = cur; if (!s) return go('list');
   const rec = await audGet(s.id);
   if (view !== 'play' || cur !== s) return;
+  if (fileName && fileName !== s.file) { if (audioUrl) URL.revokeObjectURL(audioUrl); audioUrl = ''; fileName = ''; }
   if (rec && rec.blob) {
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     audioUrl = URL.createObjectURL(rec.blob); fileName = rec.name;
@@ -402,7 +403,6 @@ async function renderPlay(){
       if (confirm(`目前播放「${fileName}」。要換成別的音樂檔嗎？`)) { pickMode = 'play'; $('#fAudio').click(); }
       return;
     }
-    if (audioUrl && fileName && (fileName === s.file || !s.file)) { pauseAll(); src = 'file'; setupSource(); return; }
     pickMode = 'play'; $('#fAudio').click();
   };
   renderLyrics(); renderBar(); setupSource(); setHH();
@@ -601,7 +601,7 @@ function setupSource(){
       if (audio.src !== audioUrl) audio.src = audioUrl;
       $('#srcNow').textContent = '💾 ' + fileName;
     } else {
-      audio.removeAttribute('src');
+      audio.pause(); audio.removeAttribute('src'); audio.load();  // 清掉上一首歌
       $('#srcNow').textContent = s.file ? `請選擇「${s.file}」` : '請選擇音樂檔';
     }
   }
