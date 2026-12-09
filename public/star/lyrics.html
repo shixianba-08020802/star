@@ -114,6 +114,30 @@ function saveAll(){
   catch(e){ alert('儲存失敗：瀏覽器空間不足，請先匯出備份'); }
 }
 function savePref(){ try { localStorage.setItem(PREF, JSON.stringify(pref)); } catch(e){} }
+/* ---- 音樂存在瀏覽器（IndexedDB），只在這台裝置，不會上傳 ---- */
+let _db = null;
+function db(){
+  if (_db) return _db;
+  _db = new Promise((res, rej) => {
+    const r = indexedDB.open('sb-audio', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('audio');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  return _db;
+}
+async function idb(mode, fn){
+  const d = await db();
+  return new Promise((res, rej) => {
+    const tx = d.transaction('audio', mode), st = tx.objectStore('audio');
+    const r = fn(st);
+    tx.oncomplete = () => res(r && r.result); tx.onerror = tx.onabort = () => rej(tx.error);
+  });
+}
+const audGet = id => idb('readonly', st => st.get(id)).catch(() => null);
+const audPut = (id, rec) => idb('readwrite', st => st.put(rec, id));
+const audDel = id => idb('readwrite', st => st.delete(id)).catch(() => {});
+const audKeys = () => idb('readonly', st => st.getAllKeys()).then(k => new Set(k || [])).catch(() => new Set());
+const mb = n => (n / 1048576).toFixed(1) + ' MB';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const getSong = id => songs.find(s => s.id === id);
 
@@ -207,18 +231,24 @@ function renderList(){
           <div class="m">${s.artist ? `<span>${esc(s.artist)}</span>` : ''}
             <span class="tag ${tn === n && n ? 'ok' : ''}">${tn === n && n ? '已對時' : `對時 ${tn}/${n}`}</span>
             ${s.yt ? '<span class="tag yt">YouTube</span>' : ''}
-            ${s.file ? `<span class="tag">🎧 ${esc(s.file)}</span>` : ''}</div></div>
+            <span class="tag aud" data-aud="${s.id}">${s.file ? '🎧 ' + esc(s.file) : '尚無音樂'}</span></div></div>
         <button class="edit" data-edit="${s.id}" aria-label="編輯">✎</button>
       </div>`; }).join('')
       : `<div class="msg">${songs.length ? '找不到符合的歌' : '還沒有歌曲<br>按「＋ 新增歌曲」開始'}</div>`}
     <div class="card" style="margin-top:16px"><h3>備份</h3>
       <div class="row"><button class="btn w" id="exp">⬇ 匯出備份</button><button class="btn w" id="imp">⬆ 匯入備份</button></div>
-      <div class="hint">歌詞只存在這台裝置的瀏覽器。換手機或清除瀏覽器資料前，請先匯出備份檔。共 ${songs.length} 首。</div>
+      <div class="hint">歌詞和音樂只存在這台裝置的瀏覽器。換手機或清除瀏覽器資料前，請先匯出備份檔（只含歌詞，音樂請從雲端硬碟重新選）。共 ${songs.length} 首。<span id="usage"></span></div>
     </div></main>`;
   $('#q').oninput = e => { q = e.target.value; const pos = e.target.selectionStart; renderList(); const i = $('#q'); i.focus(); i.setSelectionRange(pos, pos); };
   $('#add').onclick = () => go('edit');
   $('#pick').onclick = () => { pickMode = 'list'; $('#fAudio').click(); };
   $('#exp').onclick = exportAll;
+  audKeys().then(keys => {
+    document.querySelectorAll('[data-aud]').forEach(el => {
+      if (keys.has(el.dataset.aud)) { el.textContent = '💾 已存音樂'; el.classList.add('ok'); }
+    });
+  });
+  if (navigator.storage?.estimate) navigator.storage.estimate().then(e => { const u = $('#usage'); if (u) u.textContent = ` 已用空間 ${mb(e.usage || 0)}。`; });
   $('#imp').onclick = () => $('#fImport').click();
   $('#app').querySelectorAll('.song').forEach(el => el.onclick = e => {
     if (e.target.dataset.edit) go('edit', e.target.dataset.edit); else go('play', el.dataset.id);
@@ -233,13 +263,14 @@ function renderEdit(){
     <div class="card">
       <label class="l">歌名 *</label><input class="t" id="eTitle" value="${esc(s?.title)}">
       <label class="l">歌手</label><input class="t" id="eArtist" value="${esc(s?.artist)}">
-      <label class="l">YouTube 連結（可不填）</label><input class="t" id="eYt" inputmode="url" placeholder="https://youtu.be/..." value="${esc(s?.yt ? 'https://youtu.be/' + s.yt : '')}">
+      <label class="l">YouTube 連結（選填，沒有 mp3 時備用）</label><input class="t" id="eYt" inputmode="url" placeholder="https://youtu.be/..." value="${esc(s?.yt ? 'https://youtu.be/' + s.yt : '')}">
     </div>
     <div class="card"><h3>歌詞</h3>
       <textarea id="eLyr" placeholder="[00:12.30] 原文歌詞&#10;中文翻譯&#10;空耳&#10;&#10;[00:16.80] 下一句原文&#10;中文翻譯&#10;空耳">${esc(s ? toText(s.lines) : '')}</textarea>
       <div class="hint">每段 3 行：原文、中文、空耳，段落之間空一行。<br>時間 [分:秒] 可以不寫，之後在播放頁用「對時」補上。</div>
       <div class="hint" id="eInfo"></div>
     </div>
+    ${s ? '<div class="card" id="eAud"></div>' : ''}
     <div class="card"><h3>📥 匯入 LRC 時間（可不用）</h3>
       <div class="hint" style="margin:0 0 8px">只取 LRC 裡的時間，照順序套到上面的歌詞，歌詞內容不會被換掉。</div>
       <textarea id="eLrc" style="min-height:120px;font-size:13px" placeholder="貼上 LRC 內容，或按下方按鈕選 .lrc 檔"></textarea>
@@ -256,6 +287,18 @@ function renderEdit(){
     </div></main>`;
   const info = () => { const ls = parseLyrics($('#eLyr').value); $('#eInfo').textContent = `目前 ${ls.length} 段，已有時間 ${ls.filter(l => l.t != null).length} 段`; };
   $('#eLyr').oninput = info; info();
+  if (s) audGet(s.id).then(rec => {
+    const box = $('#eAud'); if (!box) return;
+    box.innerHTML = `<h3>🎧 音樂</h3>` + (rec
+      ? `<div style="font-size:14px">💾 已存：${esc(rec.name)}（${mb(rec.size || 0)}）</div>
+         <div class="row" style="margin-top:8px"><button class="btn d" id="eAudDel">刪除已存的音樂</button></div>
+         <div class="hint">刪除後歌詞和時間都還在，下次播放時再選一次 mp3 就好。</div>`
+      : `<div class="hint" style="margin:0">還沒存音樂。到播放頁按「🎧 音樂檔」選 mp3，就會自動存起來。</div>`);
+    if (rec) $('#eAudDel').onclick = async () => {
+      if (!confirm('刪除這首歌已存的音樂？')) return;
+      await audDel(s.id); box.innerHTML = '<div class="hint" style="margin:0">已刪除。</div>';
+    };
+  });
   $('#eLrcFile').onclick = () => $('#fLrc').click();
   $('#fLrc').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) { $('#eLrc').value = await f.text(); lrcPreview(); } };
   $('#eLrc').oninput = lrcPreview;
@@ -293,7 +336,7 @@ function renderEdit(){
   };
   if (s) $('#eDel').onclick = () => {
     if (!confirm(`確定刪除「${s.title}」？`)) return;
-    songs = songs.filter(x => x.id !== s.id); saveAll(); go('list');
+    songs = songs.filter(x => x.id !== s.id); saveAll(); audDel(s.id); go('list');
   };
 }
 
@@ -324,10 +367,17 @@ function toggle(){
   else { pickMode = 'play'; $('#fAudio').click(); }
 }
 
-function renderPlay(){
+async function renderPlay(){
   const s = cur; if (!s) return go('list');
-  src = s.yt ? 'yt' : 'file';
-  if (fileName && s.file === fileName && audioUrl) src = 'file';
+  const rec = await audGet(s.id);
+  if (view !== 'play' || cur !== s) return;
+  if (rec && rec.blob) {
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    audioUrl = URL.createObjectURL(rec.blob); fileName = rec.name;
+    if (s.file !== rec.name) { s.file = rec.name; saveAll(); }
+  }
+  // 有 mp3 就用 mp3，沒有才用 YouTube
+  src = (audioUrl && fileName && s.file === fileName) ? 'file' : (s.yt ? 'yt' : 'file');
   curIdx = -1; sync = false;
   setHead(esc(s.title), '<button class="btn w" id="back">← 歌單</button><button class="btn w" id="ed">✎</button>');
   $('#app').innerHTML = `
@@ -350,7 +400,10 @@ function renderPlay(){
   $('#ed').onclick = () => go('edit', s.id);
   if ($('#sYt')) $('#sYt').onclick = () => { if (src !== 'yt') { pauseAll(); src = 'yt'; setupSource(); } };
   $('#sFile').onclick = () => {
-    if (src === 'file' && audioUrl && fileName === s.file) return;
+    if (src === 'file' && audioUrl && fileName === s.file) {
+      if (confirm(`目前播放「${fileName}」。要換成別的音樂檔嗎？`)) { pickMode = 'play'; $('#fAudio').click(); }
+      return;
+    }
     if (audioUrl && fileName && (fileName === s.file || !s.file)) { pauseAll(); src = 'file'; setupSource(); return; }
     pickMode = 'play'; $('#fAudio').click();
   };
@@ -548,7 +601,7 @@ function setupSource(){
   } else {
     if (audioUrl && fileName && (fileName === s.file)) {
       if (audio.src !== audioUrl) audio.src = audioUrl;
-      $('#srcNow').textContent = '🎧 ' + fileName;
+      $('#srcNow').textContent = '💾 ' + fileName;
     } else {
       audio.removeAttribute('src');
       $('#srcNow').textContent = s.file ? `請選擇「${s.file}」` : '請選擇音樂檔';
@@ -592,21 +645,32 @@ function stopPlayer(){
 }
 
 /* ---- 選音樂檔 ---- */
-$('#fAudio').onchange = e => {
+async function storeAudio(s, f){
+  try {
+    if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+    await audPut(s.id, { name: f.name, size: f.size, type: f.type, blob: f, saved: Date.now() });
+    return true;
+  } catch(err){
+    alert('音樂存進瀏覽器失敗（可能空間不足），這次仍可播放，但下次要重選。\n' + (err?.message || ''));
+    return false;
+  }
+}
+$('#fAudio').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
-  if (audioUrl) URL.revokeObjectURL(audioUrl);
-  audioUrl = URL.createObjectURL(f); fileName = f.name;
   if (pickMode === 'list' || view !== 'play') {
     const s = songs.find(x => x.file === f.name);
-    if (s) { go('play', s.id); return; }
-    alert(`找不到對應「${f.name}」的歌詞。\n請先打開那首歌，再按「🎧 音樂檔」選這個檔案，之後就會自動對應。`);
-    return;
+    if (!s) { alert(`找不到對應「${f.name}」的歌詞。\n請先打開那首歌，再按「🎧 音樂檔」選這個檔案，之後就會自動對應。`); return; }
+    await storeAudio(s, f);
+    go('play', s.id); return;
   }
   const s = cur;
   if (s.file && s.file !== f.name && !confirm(`這首歌原本對應「${s.file}」，要改成「${f.name}」嗎？`)) return;
+  if (audioUrl) URL.revokeObjectURL(audioUrl);
+  audioUrl = URL.createObjectURL(f); fileName = f.name;
   if (s.file !== f.name) { s.file = f.name; s.offFile = 0; s.updated = Date.now(); saveAll(); }
   pauseAll(); src = 'file'; setupSource(); audio.play().catch(() => {});
+  if (await storeAudio(s, f)) { const n = $('#srcNow'); if (n) n.textContent = '💾 ' + f.name + '（已存）'; }
 };
 
 /* ---- 匯出 / 匯入 ---- */
@@ -623,15 +687,15 @@ $('#fImport').onchange = async e => {
     const j = JSON.parse(await f.text());
     const list = Array.isArray(j) ? j : j.songs;
     if (!Array.isArray(list)) throw new Error('格式不對');
-    let add = 0, upd = 0;
+    const added = [], updated = [];
     list.forEach(s => {
       if (!s || !s.id || !s.title || !Array.isArray(s.lines)) return;
       const old = getSong(s.id);
-      if (!old) { songs.push(s); add++; }
-      else if ((s.updated || 0) > (old.updated || 0)) { Object.assign(old, s); upd++; }
+      if (!old) { songs.push(s); added.push(s.title); }
+      else if ((s.updated || 0) > (old.updated || 0)) { Object.assign(old, s); updated.push(s.title); }
     });
     saveAll(); renderList();
-    alert(`匯入完成：新增 ${add} 首，更新 ${upd} 首`);
+    alert(`匯入完成\n\n新增 ${added.length} 首${added.length ? '：\n・' + added.join('\n・') : ''}\n\n更新 ${updated.length} 首${updated.length ? '：\n・' + updated.join('\n・') : ''}` + (!added.length && !updated.length ? '\n\n（都已經是最新的）' : ''));
   } catch(err){ alert('匯入失敗：' + err.message); }
 };
 
