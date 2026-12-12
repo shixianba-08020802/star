@@ -123,6 +123,10 @@ const ARTISTS = [
     news:['ao 歌手 玻璃之心','ao 櫻井雪乃'], cq:['ao 歌手 演唱會'], ja:['ao 歌手 ライブ','ao グラスハート ユキノ'],
     info:{國家:'日本',類型:'創作女歌手',代表:'Netflix《玻璃之心》櫻井雪乃幕後代唱（〈君とうたう歌〉、〈Your Voice〉）'},
     bio:'日本新生代靈魂女聲，以極具辨識度的嗓音受到矚目。曾擔任 Netflix 日劇《玻璃之心》（Glass Heart）中角色「櫻井雪乃」的幕後代唱，演唱〈君とうたう歌〉、〈Your Voice〉等曲。' },
+  { id:'freekind', name:'freekind.', sub:'', wiki:['zh:Freekind'], itunes:'freekind', match:/^freekind\.?$/i,
+    news:['freekind','freekind V 金泰亨'], cq:['freekind 演唱會'], en:['"freekind." duo','freekind Sara Ester Gredelj'], enc:['freekind tour concert'],
+    info:{國家:'斯洛維尼亞',類型:'R&B 雙人組合',出道:'2019 年成軍於奧地利格拉茲（單曲〈I\'m gonna live〉）',曲風:'R&B、Neo-soul、爵士、嘻哈',成員:'Sara Ester Gredelj（主唱、鋼琴）、Nina Korošak-Serčič（鼓）',作品:'EP《not good enough》（2020）、專輯《Since Always and Forever》（2023）、EP《Good News》（2024）',備註:'曾參與 V（金泰亨）、NewJeans 作品的詞曲創作'},
+    bio:'freekind. 是由克羅埃西亞籍鋼琴手兼主唱 Sara Ester Gredelj 與斯洛維尼亞籍鼓手 Nina Korošak-Serčič 組成的雙人樂團，兩人在奧地利格拉茲音樂大學相識，2019 年成軍，團名取自「Be free. Be kind.」。音樂融合 R&B、Neo-soul、爵士與嘻哈，歌曲主題圍繞愛、希望與自我接納。曾登上 Reeperbahn、Eurosonic Noorderslag 等歐洲音樂節，2024 年入圍 Music Moves Europe Awards，也曾參與 V 與 NewJeans 作品的詞曲創作。' },
 ];
 
 /* ========== 工具 ========== */
@@ -172,6 +176,7 @@ async function fetchProfile(a){
 }
 
 function gnewsUrl(q, lang){
+  if (lang === 'en') return `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=en-US&gl=US&ceid=US:en`;
   return lang === 'ja'
     ? `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=ja&gl=JP&ceid=JP:ja`
     : `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`;
@@ -225,10 +230,11 @@ async function load(kind, a){
   let data;
   if (kind === 'profile') data = await fetchProfile(a);
   else if (kind === 'album') data = await fetchAlbums(a);
-  else if (kind === 'news') data = await fetchNews([...a.news.map(q => [q + ' when:30d', 'zh']), ...(a.id === 'ao' ? a.ja.map(q => [q + ' when:30d', 'ja']) : [])]);
+  else if (kind === 'news') data = await fetchNews([...a.news.map(q => [q + ' when:30d', 'zh']), ...(a.id === 'ao' ? a.ja.map(q => [q + ' when:30d', 'ja']) : []), ...(a.en || []).map(q => [q + ' when:90d', 'en'])]);
   else if (kind === 'concert') data = await fetchNews([
       ...a.cq.map(q => [q + ' when:180d', 'zh']),
-      ...(a.ja || []).map(q => [q + ' when:180d', 'ja'])]);
+      ...(a.ja || []).map(q => [q + ' when:180d', 'ja']),
+      ...(a.enc || []).map(q => [q + ' when:180d', 'en'])]);
   cacheSet(key, data);
   return { t: Date.now(), data };
 }
