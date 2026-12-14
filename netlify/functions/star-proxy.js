@@ -5,6 +5,7 @@ const ALLOW = [
   'ja.wikipedia.org',
   'en.wikipedia.org',
   'itunes.apple.com',
+  'www.googleapis.com',
 ];
 
 exports.handler = async (event) => {
@@ -18,6 +19,11 @@ exports.handler = async (event) => {
 
   const headers = { 'User-Agent': 'Mozilla/5.0 (StarBoard; Netlify Function)' };
   if (u.hostname === 'zh.wikipedia.org') headers['Accept-Language'] = 'zh-TW';
+  // Google Books：只允許 books API；有設定環境變數 GBOOKS_KEY 就自動帶上金鑰（額度較穩定）
+  if (u.hostname === 'www.googleapis.com') {
+    if (!u.pathname.startsWith('/books/v1/')) return { statusCode: 403, headers: cors, body: 'path not allowed' };
+    if (process.env.GBOOKS_KEY && !u.searchParams.has('key')) u.searchParams.set('key', process.env.GBOOKS_KEY);
+  }
 
   try {
     const r = await fetch(u.toString(), { headers });
