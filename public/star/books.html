@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f2e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>shixianba 書情報</title>
+<style>
+:root{
+  --bg:#f7f2e8; --card:#fffdf8; --card2:#efe8da; --line:#e4dccd;
+  --text:#1f1f1f; --sub:#6e675c; --accent:#f8c3d1; --accent2:#bcdcf5;
+  --pinkText:#c2456b; --blueText:#2f6fa8;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:15px}
+button,input{font:inherit;color:inherit}
+body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+a{color:var(--blueText);text-decoration:none}
+header{position:sticky;top:0;z-index:10;background:rgba(247,242,232,.96);backdrop-filter:blur(10px);padding:calc(10px + env(safe-area-inset-top)) 14px 0}
+header,main{max-width:760px;margin-left:auto;margin-right:auto}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.top h1{font-size:19px;font-weight:700}
+.top h1 span{color:var(--pinkText)}
+.btn{background:var(--accent2);border:1px solid var(--accent2);color:var(--text);border-radius:20px;padding:6px 12px;font-size:13px;display:inline-block;cursor:pointer;white-space:nowrap}
+.btn.w{background:var(--card);border-color:var(--line)}
+.btn:active{opacity:.6}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.tab{text-align:center;padding:10px 0;color:var(--sub);font-size:14.5px;border-bottom:2px solid transparent;cursor:pointer}
+.tab.on{color:var(--text);border-color:var(--pinkText);font-weight:700}
+main{padding:12px 14px}
+form{display:flex;gap:8px}
+form input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:22px;padding:10px 16px;font-size:16px;outline:none}
+form input:focus{border-color:var(--pinkText)}
+form button{background:var(--accent);border:none;border-radius:22px;padding:0 18px;font-size:15px;font-weight:700;cursor:pointer}
+.opts{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px;align-items:center}
+.tg{background:var(--card2);border:none;border-radius:16px;padding:5px 11px;font-size:13px;cursor:pointer}
+.tg.on{background:var(--accent2)}
+.sep{width:1px;height:18px;background:var(--line);margin:0 2px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:8px 0 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;padding:5px 11px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--sub);font-size:12.5px;white-space:nowrap;cursor:pointer}
+.bk{display:flex;gap:12px;padding:10px;border-radius:12px;background:var(--card);margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.05);cursor:pointer}
+.bk img,.bk .nc{width:62px;height:90px;border-radius:6px;object-fit:cover;background:var(--card2);flex:0 0 auto}
+.nc{display:flex;align-items:center;justify-content:center;font-size:24px}
+.bk .i{min-width:0;flex:1}
+.bk .t{font-size:15px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bk .m{font-size:12.5px;color:var(--sub);margin-top:4px;line-height:1.5}
+.bk .d{font-size:12.5px;color:var(--sub);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card h3{font-size:14px;color:var(--sub);margin-bottom:8px;font-weight:600}
+.hero{display:flex;gap:14px;align-items:flex-start}
+.hero img,.hero .nc{width:110px;height:160px;border-radius:8px;object-fit:cover;background:var(--card2);flex:0 0 auto}
+.hero h2{font-size:19px;line-height:1.35}
+.hero .sub{color:var(--sub);font-size:14px;margin-top:4px}
+.au{display:inline-block;margin:6px 6px 0 0;padding:3px 10px;border-radius:14px;background:var(--accent);font-size:13px;cursor:pointer}
+table.kv{width:100%;border-collapse:collapse}
+table.kv td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+table.kv tr:last-child td{border-bottom:none}
+table.kv td:first-child{color:var(--sub);width:72px;white-space:nowrap}
+.txt{line-height:1.75;font-size:14px;white-space:pre-line}
+.more{color:var(--blueText);font-size:13px;cursor:pointer;margin-top:6px;display:inline-block}
+.src{font-size:12.5px;margin-top:10px;color:var(--sub)}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.links a{display:block;text-align:center;padding:10px 6px;border-radius:12px;font-size:14px;color:var(--text);background:var(--accent2)}
+.links a.p{background:var(--accent)}
+.news a{display:block;padding:9px 0;border-bottom:1px solid var(--line);color:var(--text);font-size:14px;line-height:1.5}
+.news a:last-child{border-bottom:none}
+.news .m{font-size:12px;color:var(--sub);margin-top:2px}
+.rk{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--card);margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.05);color:var(--text)}
+.rk .ic{width:40px;height:40px;border-radius:10px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 auto}
+.rk .ic.b{background:var(--accent2)}
+.rk .n{font-size:15px;font-weight:600}
+.rk .m{font-size:12.5px;color:var(--sub);margin-top:2px}
+.rk .go{margin-left:auto;color:var(--sub)}
+.grp{font-size:13px;color:var(--sub);margin:14px 2px 8px;font-weight:600}
+.msg{color:var(--sub);text-align:center;padding:30px 0;font-size:14px;line-height:1.8}
+.spin{width:26px;height:26px;border:3px solid var(--line);border-top-color:var(--pinkText);border-radius:50%;animation:s .8s linear infinite;margin:30px auto}
+.spin.sm{width:18px;height:18px;border-width:2px;margin:6px 0}
+@keyframes s{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>📚 shixian<span>ba</span> 書情報</h1>
+    <a class="btn w" href="./">← 看板</a>
+  </div>
+  <div class="tabs" id="tabs">
+    <div class="tab on" data-t="find">🔍 查書</div>
+    <div class="tab" data-t="rank">🏆 排行</div>
+  </div>
+</header>
+<main id="main"></main>
+
+<script>
+const PROXY = '/.netlify/functions/star-proxy?url=';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc = encodeURIComponent;
+const strip = h => { const d = new DOMParser().parseFromString(String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/p>/gi, '\n'), 'text/html'); return (d.body.textContent || '').replace(/\n{3,}/g, '\n\n').trim(); };
+
+let st = load('sb:books:st', { mode: 'all', zh: true, order: 'relevance' });
+let tab = 'find', q = '', results = [], cur = null;
+function load(k, d){ try { return Object.assign({}, d, JSON.parse(localStorage.getItem(k)) || {}); } catch(e){ return d; } }
+function saveSt(){ try { localStorage.setItem('sb:books:st', JSON.stringify(st)); } catch(e){} }
+
+async function get(url, type = 'json', ttl = 12 * 3600e3){
+  const key = 'sb:c:' + url;
+  try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.t < ttl) return c.d; } catch(e){}
+  const r = await fetch(PROXY + enc(url));
+  if (!r.ok) throw new Error(r.status === 429 ? 'Google Books 查詢太頻繁，請稍後再試' : 'HTTP ' + r.status);
+  const d = type === 'json' ? await r.json() : await r.text();
+  try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch(e){}
+  return d;
+}
+
+/* ========== 查書 ========== */
+function hist(){ try { return JSON.parse(localStorage.getItem('sb:books:hist')) || []; } catch(e){ return []; } }
+function addHist(x){ try { localStorage.setItem('sb:books:hist', JSON.stringify([x, ...hist().filter(y => y !== x)].slice(0, 12))); } catch(e){} }
+
+function renderFind(){
+  const h = hist();
+  $('#main').innerHTML = `
+    <form id="f"><input id="q" type="search" placeholder="輸入書名、作家或 ISBN" value="${esc(q)}" autocomplete="off" enterkeyhint="search"><button>搜尋</button></form>
+    <div class="opts">
+      <button class="tg ${st.mode === 'all' ? 'on' : ''}" data-mode="all">全部</button>
+      <button class="tg ${st.mode === 'title' ? 'on' : ''}" data-mode="title">書名</button>
+      <button class="tg ${st.mode === 'author' ? 'on' : ''}" data-mode="author">作家</button>
+      <span class="sep"></span>
+      <button class="tg ${st.order === 'newest' ? 'on' : ''}" id="oNew">🆕 最新優先</button>
+      <button class="tg ${st.zh ? 'on' : ''}" id="oZh">只看中文</button>
+    </div>
+    ${h.length ? `<div class="chips">${h.map(x => `<div class="chip" data-q="${esc(x)}">🕘 ${esc(x)}</div>`).join('')}</div>` : ''}
+    <div id="res">${results.length ? '' : '<div class="msg">輸入書名或作家開始查詢 📖<br><span style="font-size:12.5px">例如：吳明益、房思琪、原子習慣</span></div>'}</div>`;
+  $('#f').onsubmit = e => { e.preventDefault(); search($('#q').value); };
+  $('#main').querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { st.mode = b.dataset.mode; saveSt(); renderFind(); if (q) search(q); });
+  $('#oNew').onclick = () => { st.order = st.order === 'newest' ? 'relevance' : 'newest'; saveSt(); renderFind(); if (q) search(q); };
+  $('#oZh').onclick = () => { st.zh = !st.zh; saveSt(); renderFind(); if (q) search(q); };
+  $('#main').querySelectorAll('.chip').forEach(c => c.onclick = () => search(c.dataset.q));
+  if (results.length) renderResults();
+}
+
+function buildQuery(x){
+  const isbn = x.replace(/[-\s]/g, '');
+  if (/^(97[89])?\d{9}[\dXx]$/.test(isbn)) return 'isbn:' + isbn;
+  if (st.mode === 'title') return 'intitle:' + x;
+  if (st.mode === 'author') return 'inauthor:' + x;
+  return x;
+}
+const normT = s => String(s || '').toLowerCase().replace(/[\s:：·・\-—–()（）【】\[\]「」《》〈〉,，.。!！?？'"]/g, '');
+async function search(x){
+  x = String(x || '').trim(); if (!x) return;
+  q = x; addHist(x);
+  if (tab !== 'find') { tab = 'find'; markTab(); }
+  renderFind();
+  $('#res').innerHTML = '<div class="spin"></div>';
+  try {
+    const url = `https://www.googleapis.com/books/v1/volumes?q=${enc(buildQuery(x))}&maxResults=40&printType=books&orderBy=${st.order}` + (st.zh ? '&langRestrict=zh' : '');
+    const j = await get(url);
+    const seen = new Map();
+    (j.items || []).forEach(it => {
+      const v = it.volumeInfo || {};
+      if (!v.title) return;
+      const b = toBook(it);
+      const k = normT(b.title) + '|' + normT(b.authors[0] || '');
+      const old = seen.get(k);
+      // 同書多版本：保留資料較完整的那筆
+      if (!old || score(b) > score(old)) seen.set(k, b);
+    });
+    results = [...seen.values()];
+    if (st.order === 'newest') results.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    renderResults();
+  } catch(e){ $('#res').innerHTML = `<div class="msg">查詢失敗<br>${esc(e.message)}</div>`; }
+}
+function toBook(it){
+  const v = it.volumeInfo || {};
+  const ids = v.industryIdentifiers || [];
+  const isbn = (ids.find(i => i.type === 'ISBN_13') || ids.find(i => i.type === 'ISBN_10') || {}).identifier || '';
+  const img = (v.imageLinks?.thumbnail || v.imageLinks?.smallThumbnail || '').replace(/^http:/, 'https:').replace('&edge=curl', '');
+  return { id: it.id, title: v.title, subtitle: v.subtitle || '', authors: v.authors || [], publisher: v.publisher || '',
+    date: v.publishedDate || '', desc: v.description || it.searchInfo?.textSnippet || '', pages: v.pageCount || 0,
+    cats: v.categories || [], lang: v.language || '', isbn, img, link: v.infoLink || '' };
+}
+const score = b => (b.img ? 2 : 0) + (b.desc ? 2 : 0) + (b.isbn ? 1 : 0) + (b.publisher ? 1 : 0);
+
+function renderResults(){
+  const box = $('#res'); if (!box) return;
+  if (!results.length) { box.innerHTML = `<div class="msg">找不到相關書籍${st.zh ? '<br>可以試試關掉「只看中文」' : ''}</div>${storeLinks(q)}`; return; }
+  box.innerHTML = `<div style="font-size:12.5px;color:var(--sub);margin:4px 2px 8px">共 ${results.length} 本（同書多版本已合併）</div>` +
+    results.map((b, i) => `<div class="bk" data-i="${i}">
+      ${b.img ? `<img src="${esc(b.img)}" loading="lazy" alt="">` : '<div class="nc">📕</div>'}
+      <div class="i"><div class="t">${esc(b.title)}${b.subtitle ? '：' + esc(b.subtitle) : ''}</div>
+        <div class="m">${esc(b.authors.join('、') || '作者不詳')}</div>
+        <div class="m">${esc([b.publisher, b.date].filter(Boolean).join(' · '))}</div>
+        ${b.desc ? `<div class="d">${esc(strip(b.desc))}</div>` : ''}</div></div>`).join('');
+  box.querySelectorAll('.bk').forEach(el => el.onclick = () => detail(results[+el.dataset.i]));
+}
+
+/* ---- 書籍詳細 ---- */
+function storeLinks(key, isbn){
+  const k = enc(key), ik = enc(isbn || key);
+  return `<div class="card"><h3>🛒 去書店看看（價格、試閱、評價）</h3><div class="links">
+    <a class="p" href="https://search.books.com.tw/search/query/key/${ik}/cat/all" target="_blank" rel="noopener">博客來</a>
+    <a class="p" href="https://www.eslite.com/Search?keyword=${ik}" target="_blank" rel="noopener">誠品線上</a>
+    <a href="https://www.google.com/search?q=${enc('site:taaze.tw ' + (isbn || key))}" target="_blank" rel="noopener">讀冊</a>
+    <a href="https://www.google.com/search?q=${enc('site:kingstone.com.tw ' + (isbn || key))}" target="_blank" rel="noopener">金石堂</a>
+  </div></div>`;
+}
+function detail(b){
+  cur = b;
+  const rows = [
+    ['作者', b.authors.join('、')], ['出版社', b.publisher], ['出版日期', b.date],
+    ['頁數', b.pages ? b.pages + ' 頁' : ''], ['ISBN', b.isbn], ['分類', b.cats.join('、')],
+  ].filter(r => r[1]);
+  const desc = strip(b.desc);
+  $('#main').innerHTML = `
+    <button class="btn w" id="back" style="margin-bottom:10px">← 回搜尋結果</button>
+    <div class="card"><div class="hero">
+      ${b.img ? `<img src="${esc(b.img.replace('zoom=1', 'zoom=2'))}" alt="" onerror="this.src='${esc(b.img)}'">` : '<div class="nc">📕</div>'}
+      <div style="min-width:0;flex:1"><h2>${esc(b.title)}</h2>${b.subtitle ? `<div class="sub">${esc(b.subtitle)}</div>` : ''}
+        <div>${b.authors.map(a => `<span class="au" data-au="${esc(a)}">✍️ ${esc(a)}</span>`).join('')}</div>
+        <div class="sub" style="font-size:12px;margin-top:8px">點作家名字，可以查他的其他著作</div></div>
+    </div></div>
+    <div class="card"><h3>📋 書籍資料</h3><table class="kv">${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table></div>
+    ${desc ? `<div class="card"><h3>📖 內容簡介</h3><div class="txt" id="desc">${esc(desc.length > 260 ? desc.slice(0, 260) + '…' : desc)}</div>${desc.length > 260 ? '<span class="more" id="descMore">展開全部 ▾</span>' : ''}</div>` : ''}
+    ${b.authors.length ? `<div class="card"><h3>✍️ 作家介紹</h3><div id="wiki"><div class="spin sm"></div></div></div>` : ''}
+    <div class="card"><h3>📰 相關新聞</h3><div class="news" id="news"><div class="spin sm"></div></div></div>
+    ${storeLinks(b.title, b.isbn)}`;
+  window.scrollTo(0, 0);
+  $('#back').onclick = () => { cur = null; renderFind(); };
+  if ($('#descMore')) $('#descMore').onclick = () => { $('#desc').textContent = desc; $('#descMore').remove(); };
+  $('#main').querySelectorAll('[data-au]').forEach(el => el.onclick = () => { st.mode = 'author'; saveSt(); search(el.dataset.au); });
+  if (b.authors.length) authorWiki(b.authors[0]).then(w => {
+    const box = $('#wiki'); if (!box || cur !== b) return;
+    box.innerHTML = w
+      ? `<div class="txt">${esc(w.text)}</div><div class="src">來源：<a href="${esc(w.link)}" target="_blank" rel="noopener">維基百科〈${esc(w.title)}〉→</a></div>`
+      : `<div class="txt" style="color:var(--sub)">維基百科沒有找到這位作家。</div>
+         <div class="src"><a href="https://www.google.com/search?q=${enc(b.authors[0] + ' 作家 經歷')}" target="_blank" rel="noopener">用 Google 搜尋作家經歷 →</a></div>`;
+  });
+  bookNews(b).then(list => {
+    const box = $('#news'); if (!box || cur !== b) return;
+    box.innerHTML = list.length
+      ? list.slice(0, 8).map(n => `<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}<div class="m">${esc(n.src)} · ${n.date ? new Date(n.date).toLocaleDateString('zh-TW') : ''}</div></a>`).join('')
+      : '<div style="color:var(--sub);font-size:14px">近一年沒有找到相關新聞</div>';
+  });
+}
+
+/* ---- 作家介紹（維基百科）：內容要像作家，避免同名的人 ---- */
+const WRITER = /作家|作者|小說|詩人|散文|編劇|漫畫家|學者|評論家|記者|翻譯|譯者|出版|著有|著作|教授|writer|author|novelist|poet|journalist/i;
+async function authorWiki(name){
+  for (const lang of ['zh', 'en']) {
+    try {
+      const s = await get(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${enc(name + (lang === 'zh' ? ' 作家' : ' writer'))}&srlimit=5&format=json`);
+      for (const hit of (s.query?.search || [])) {
+        if (!normT(hit.title).includes(normT(name).slice(0, 6))) continue;
+        const d = await get(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${enc(hit.title)}`);
+        if (!d.extract || d.type === 'disambiguation' || !WRITER.test(d.extract)) continue;
+        return { title: hit.title, text: d.extract,
+          link: lang === 'zh' ? `https://zh.wikipedia.org/zh-tw/${enc(hit.title)}` : d.content_urls?.mobile?.page };
+      }
+    } catch(e){}
+  }
+  return null;
+}
+
+/* ---- 相關新聞（Google 新聞） ---- */
+function parseRss(xml){
+  const doc = new DOMParser().parseFromString(xml, 'text/xml');
+  return [...doc.querySelectorAll('item')].map(it => {
+    const src = it.querySelector('source')?.textContent || '';
+    let title = it.querySelector('title')?.textContent || '';
+    if (src && title.endsWith(' - ' + src)) title = title.slice(0, -(src.length + 3));
+    return { title, link: it.querySelector('link')?.textContent || '', date: Date.parse(it.querySelector('pubDate')?.textContent || '') || 0, src };
+  });
+}
+async function bookNews(b){
+  const a = b.authors[0] || '';
+  const qs = [`"${b.title}" when:365d`];
+  if (a) qs.push(`"${a}" (新書 OR 專訪 OR 作家 OR 得獎) when:365d`);
+  const out = [], seen = new Set();
+  for (const qq of qs) {
+    try {
+      const xml = await get(`https://news.google.com/rss/search?q=${enc(qq)}&hl=zh-TW&gl=TW&ceid=TW:zh-Hant`, 'text', 3600e3);
+      parseRss(xml).forEach(n => { const k = n.title.slice(0, 30); if (!seen.has(k)) { seen.add(k); out.push(n); } });
+    } catch(e){}
+  }
+  return out.sort((x, y) => y.date - x.date);
+}
+
+/* ========== 排行 ========== */
+const RANKS = [
+  { g: '📊 書店排行榜', items: [
+    { n: '博客來 中文書即時榜', m: '每小時更新的暢銷排行', u: 'https://www.books.com.tw/web/sys_saletopb/books/', ic: '🔥' },
+    { n: '博客來 新書榜', m: '近期上市的新書排行', u: 'https://www.books.com.tw/web/sys_newtopb/books/', ic: '🆕' },
+    { n: '誠品線上 排行榜', m: '誠品網路書店暢銷排行', u: 'https://www.eslite.com/best-sellers/online', ic: '📗' },
+    { n: '商周 書籍排行榜', m: '商業理財、職場類為主', u: 'https://www.businessweekly.com.tw/bookshop/book/leaderboard', ic: '💼' },
+    { n: '金石堂', m: '首頁上方選單有「排行榜」', u: 'https://www.kingstone.com.tw/', ic: '📙' },
+    { n: '讀冊生活 TAAZE', m: '首頁有暢銷榜、新書與二手書', u: 'https://www.taaze.tw/', ic: '📘' },
+  ]},
+  { g: '📰 文學資訊與書評', items: [
+    { n: '聯合文學 unitas', m: '文學新聞、作家專訪、新人新書、書評', u: 'https://www.unitas.me/', ic: '✒️', b: 1 },
+    { n: 'OPENBOOK 閱讀誌', m: '書評、年度好書、出版新聞', u: 'https://www.openbook.org.tw/', ic: '📖', b: 1 },
+    { n: '全國新書資訊網（國家圖書館）', m: '台灣每月新出版圖書的官方書目', u: 'https://isbn.ncl.edu.tw/', ic: '🏛️', b: 1 },
+  ]},
+];
+function renderRank(){
+  $('#main').innerHTML = RANKS.map(g => `<div class="grp">${g.g}</div>` + g.items.map(x => `
+    <a class="rk" href="${esc(x.u)}" target="_blank" rel="noopener">
+      <div class="ic ${x.b ? 'b' : ''}">${x.ic}</div>
+      <div><div class="n">${esc(x.n)}</div><div class="m">${esc(x.m)}</div></div>
+      <div class="go">↗</div></a>`).join('')).join('') +
+    `<div class="msg" style="padding:16px 0;font-size:12.5px">看到有興趣的書，回到「🔍 查書」輸入書名，就能看作家經歷和相關新聞。</div>`;
+}
+
+/* ========== 頁籤 ========== */
+function markTab(){ document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.t === tab)); }
+$('#tabs').onclick = e => {
+  const t = e.target.closest('.tab'); if (!t) return;
+  tab = t.dataset.t; markTab(); cur = null;
+  tab === 'find' ? renderFind() : renderRank();
+  window.scrollTo(0, 0);
+};
+renderFind();
+const q0 = new URLSearchParams(location.search).get('q');
+if (q0) search(q0);
+</script>
+</body>
+</html>
